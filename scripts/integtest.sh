@@ -2,6 +2,9 @@
 
 set -e
 
+# Set Gradle environment for JDK 25 and Gradle 9.x compatibility
+export GRADLE_OPTS="-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g"
+
 function usage() {
     echo ""
     echo "This script is used to run integration tests for plugin installed on a remote OpenSearch/Dashboards cluster."
@@ -143,6 +146,11 @@ then
   # Get number of nodes, assuming both leader and follower have same number of nodes
   numNodes=$((${follower_port} - ${leader_port}))
   echo "numNodes: $numNodes"
+  # Clean Gradle caches to prevent workspace corruption (Gradle 9.x compatibility)
+  ./gradlew --stop || true
+  rm -rf ~/.gradle/caches/9.* || true
+  rm -rf ~/.gradle/caches/transforms-* || true
+  
   echo './gradlew --no-daemon integTestRemote -Dleader.http_host='"$leader_endpoint:$leader_port"' -Dfollower.http_host='"$follower_endpoint:$follower_port"' -Dfollower.transport_host='"$follower_endpoint:$follower_transport"'  -Dleader.transport_host='"$leader_endpoint:$leader_transport"'  -Dsecurity_enabled='"$SECURITY_ENABLED"' -Duser='"$USERNAME"' -Dpassword='"$PASSWORD"' -PnumNodes='"$numNodes"' --console=plain'
   ./gradlew --no-daemon integTestRemote -Dleader.http_host=$leader_endpoint:$leader_port -Dfollower.http_host=$follower_endpoint:$follower_port -Dfollower.transport_host=$follower_endpoint:$follower_transport  -Dleader.transport_host=$leader_endpoint:$leader_transport  -Dsecurity_enabled=$SECURITY_ENABLED -Duser=$USERNAME -Dpassword=$PASSWORD -PnumNodes=$numNodes --console=plain
 
@@ -152,5 +160,11 @@ else
   then
     TRANSPORT_PORT="9300"
   fi
+  
+  # Clean Gradle caches to prevent workspace corruption (Gradle 9.x compatibility)
+  ./gradlew --stop || true
+  rm -rf ~/.gradle/caches/9.* || true
+  rm -rf ~/.gradle/caches/transforms-* || true
+  
   ./gradlew singleClusterSanityTest -Dfollower.http_host="$BIND_ADDRESS:$BIND_PORT" -Dfollower.transport_host="$BIND_ADDRESS:$TRANSPORT_PORT" -Dsecurity_enabled=$SECURITY_ENABLED -Duser=$USERNAME -Dpassword=$PASSWORD --console=plain
 fi
